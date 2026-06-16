@@ -7,6 +7,7 @@ import org.example.expert.domain.common.exception.InvalidRequestException;
 import org.example.expert.domain.todo.dto.request.TodoSaveRequest;
 import org.example.expert.domain.todo.dto.response.TodoResponse;
 import org.example.expert.domain.todo.dto.response.TodoSaveResponse;
+import org.example.expert.domain.todo.dto.response.TodoSearchResponse;
 import org.example.expert.domain.todo.entity.Todo;
 import org.example.expert.domain.todo.repository.TodoRepository;
 import org.example.expert.domain.user.dto.response.UserResponse;
@@ -48,6 +49,28 @@ public class TodoService {
                 savedTodo.getContents(),
                 weather,
                 new UserResponse(user.getId(), user.getEmail())
+        );
+    }
+
+    public Page<TodoSearchResponse> searchTodos(
+            int page,
+            int size,
+            String keyword,
+            LocalDate startDate,
+            LocalDate endDate,
+            String managerNickname
+    ) {
+        Pageable pageable = PageRequest.of(page - 1, size);
+
+        LocalDateTime startDateTime = startDate == null ? null : startDate.atStartOfDay();
+        LocalDateTime endDateTime = endDate == null ? null : endDate.plusDays(1).atStartOfDay();
+
+        return todoRepository.searchTodoSummaries(
+                keyword,
+                startDateTime,
+                endDateTime,
+                managerNickname,
+                pageable
         );
     }
 
