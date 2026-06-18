@@ -35,6 +35,7 @@ public class JwtFilter extends OncePerRequestFilter {
         String uri = request.getRequestURI();
 
         return uri.startsWith("/auth")
+                || uri.startsWith("/ws")
                 || uri.startsWith("/api/chat");
     }
 
