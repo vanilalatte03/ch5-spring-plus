@@ -32,7 +32,14 @@ public class JwtFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return request.getRequestURI().startsWith("/auth");
+        String uri = request.getRequestURI();
+
+        return uri.startsWith("/auth")
+                || uri.startsWith("/ws")
+                || uri.startsWith("/api/chat")
+                || uri.equals("/")
+                || uri.equals("/chat.html")
+                || uri.equals("/favicon.ico");
     }
 
     @Override

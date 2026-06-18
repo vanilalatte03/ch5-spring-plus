@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>Anonymous Chat</title>
+</head>
+<body>
+<h1>Anonymous Chat</h1>
+
+<div>
+    <input id="roomName" placeholder="room name">
+    <button onclick="createRoom()">Create Room</button>
+    <button onclick="loadRooms()">Refresh Rooms</button>
+</div>
+
+<ul id="rooms"></ul>
+
+<hr>
+
+<div>
+    <input id="roomId" placeholder="room id">
+    <input id="senderName" placeholder="nickname">
+    <button onclick="connect()">Connect</button>
+</div>
+
+<div id="messages" style="height: 300px; overflow-y: auto; border: 1px solid #ccc;"></div>
+
+<div>
+    <input id="content" placeholder="message">
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+<script>
+    let stompClient = null;
+    let currentSubscription = null;
+    let currentRoomId = null;
+
+    async function createRoom() {
+        const name = document.getElementById('roomName').value;
+
+        await fetch('/api/chat/rooms', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name})
+        });
+
+        await loadRooms();
+    }
+
+    async function loadRooms() {
+        const response = await fetch('/api/chat/rooms');
+        const rooms = await response.json();
+
+        const roomsEl = document.getElementById('rooms');
+        roomsEl.innerHTML = '';
+
+        rooms.forEach(room => {
+            const li = document.createElement('li');
+            li.textContent = `id=${room.id}, name=${room.name}`;
+            roomsEl.appendChild(li);
+        });
+    }
+
+    async function connect() {
+        const nextRoomId = document.getElementById('roomId').value;
+
+        if (!nextRoomId) {
+            return;
+        }
+
+        if (stompClient && stompClient.active) {
+            await stompClient.deactivate();
+        }
+
+        currentSubscription = null;
+        currentRoomId = nextRoomId;
+
+        const oldMessages = await fetch(`/api/chat/rooms/${currentRoomId}/messages`);
+        const messages = await oldMessages.json();
+
+        document.getElementById('messages').innerHTML = '';
+        messages.forEach(addMessage);
+
+        const client = new StompJs.Client({
+            webSocketFactory: () => new SockJS('/ws'),
+            reconnectDelay: 5000,
+            onConnect: () => {
+                if (client !== stompClient) {
+                    client.deactivate();
+                    return;
+                }
+
+                if (currentSubscription) {
+                    currentSubscription.unsubscribe();
+                }
+
+                currentSubscription = client.subscribe(`/sub/chat/${currentRoomId}`, message => {
+                    addMessage(JSON.parse(message.body));
+                });
+            }
+        });
+
+        stompClient = client;
+        stompClient.activate();
+    }
+
+    function sendMessage() {
+        const senderName = document.getElementById('senderName').value;
+        const content = document.getElementById('content').value;
+
+        if (!stompClient || !stompClient.connected || !senderName || !content) {
+            return;
+        }
+
+        stompClient.publish({
+            destination: '/pub/chat.send',
+            body: JSON.stringify({
+                roomId: Number(currentRoomId),
+                senderName,
+                content
+            })
+        });
+
+        document.getElementById('content').value = '';
+    }
+
+    function addMessage(message) {
+        const messagesEl = document.getElementById('messages');
+
+        const div = document.createElement('div');
+        div.textContent = `[${message.senderName}] ${message.content}`;
+
+        messagesEl.appendChild(div);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    loadRooms();
+</script>
+</body>
+</html>
