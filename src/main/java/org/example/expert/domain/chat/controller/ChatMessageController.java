@@ -1,5 +1,6 @@
 package org.example.expert.domain.chat.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.expert.domain.chat.dto.request.ChatMessageSendRequest;
 import org.example.expert.domain.chat.dto.response.ChatMessageResponse;
@@ -16,7 +17,7 @@ public class ChatMessageController {
     private final SimpMessagingTemplate messagingTemplate;
 
     @MessageMapping("/chat.send")
-    public void send(ChatMessageSendRequest request) {
+    public void send(@Valid ChatMessageSendRequest request) {
         ChatMessageResponse response = chatMessageService.saveMessage(request);
 
         messagingTemplate.convertAndSend(
