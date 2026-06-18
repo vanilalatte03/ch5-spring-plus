@@ -36,7 +36,10 @@ public class JwtFilter extends OncePerRequestFilter {
 
         return uri.startsWith("/auth")
                 || uri.startsWith("/ws")
-                || uri.startsWith("/api/chat");
+                || uri.startsWith("/api/chat")
+                || uri.equals("/")
+                || uri.equals("/chat.html")
+                || uri.equals("/favicon.ico");
     }
 
     @Override
